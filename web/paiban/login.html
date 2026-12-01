@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5748'/%3E%3Cpath d='M9 16.5l5 5 9-10' fill='none' stroke='%2324C789' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>拍板页</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(152deg,#08453A 0%,#0B5748 38%,#0F3E55 100%);color:#fff;font:16px/1.6 -apple-system,"PingFang SC","Helvetica Neue",sans-serif}
+  main{max-width:22em;padding:24px;text-align:center}
+  h1{font-size:22px;margin:0 0 12px}
+  p{margin:0;opacity:.9}
+  code{background:rgba(255,255,255,.18);padding:2px 8px;border-radius:6px;font:14px ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<main>
+  <h1>拍板页</h1>
+  <p id="msg">正在登录…</p>
+</main>
+<script>
+'use strict';
+const msg = document.getElementById('msg');
+const need = () => {
+  msg.textContent = '';
+  msg.append('这台设备还没登录。在电脑终端里运行 ', Object.assign(document.createElement('code'), { textContent: 'superclaude 拍板' }), '；手机用 ', Object.assign(document.createElement('code'), { textContent: 'superclaude 拍板 --copy' }), ' 复制登录链接后粘贴打开。');
+};
+const m = location.hash.match(/^#k=([0-9a-f]{64})$/);
+history.replaceState(null, '', '/');   // 先把地址栏里的钥匙抹掉
+if (!m) need();
+else fetch('/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: m[1] }) })
+  .then((r) => { if (r.ok) location.replace('/'); else { msg.textContent = '登录链接不对或者已经换了钥匙。'; } })
+  .catch(() => { msg.textContent = '没连上，刷新再试。'; });
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+import os
+from pathlib import Path
+
+with (Path(os.environ['FAKE_DIR']) / 'selfcheck.log').open('a', encoding='utf-8') as f:
+    f.write('called\n')

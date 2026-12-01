@@ -1,0 +1,236 @@
+#!/usr/bin/python3
+"""superclaude：公司的命令行入口。"""
+import os
+import signal
+import sys
+import time
+
+# 从软链接启动也要找到仓库根
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+
+if sys.argv[1:] in (['card'], ['开工卡']):   # 每个 Claude 会话启动都跑：只加载 card，别拖进 status / ext / tui
+    from company import card
+    sys.exit(card.hook_main(sys.stdin))
+
+from company import assist, call, card, decide, ext, grokusage, handoff, layout, moved, pane, paths, resume, roster, selfcheck, status, tui  # noqa: E402
+
+USAGE = ('用法：\n'
+         '  superclaude              打开任务栏（已经开着就接回去）\n'
+         '  superclaude 重开          关掉任务栏再重新打开\n'
+         '  superclaude call <名字或部门/名字> <任务> [--model <模型>] [--wake]\n'
+         '  superclaude assist <kimi|grok|deepseek> <编号> <任务单文件> [--dir <目录>] [--out <结果文件>] [--timeout <分钟>]（别名：外包）\n'
+         '  superclaude 开工卡        （给会话启动钩子用，从标准输入读 JSON）\n'
+         '  superclaude inbox        等你的事：花名册上谁在等你、各自要你定什么（也可以写「等我」）\n'
+         '  superclaude ask <编号> <事项.json>   上报一件待拍板事项（别名：上报）\n'
+         '  superclaude answers [编号]           取回话（别名：回话）\n'
+         '  superclaude 拍板 [--copy|--url]      打开拍板页、复制手机登录链接或只看地址（别名：paiban）\n'
+         '  superclaude 找 <编号>     查某个人现在的会话\n'
+         '  superclaude 续接 [--list]    把卡在额度上的后台会话叫起来接着干（--list 只看不叫）\n'
+         '  superclaude 重连 [编号…]    重连空闲的总裁办公室和 leader 会话（别名 reconnect）\n'
+         '  superclaude 换班 [编号或名字或部门/名字]  换一个新会话接手，不写就是给自己换\n'
+         '  superclaude 自检 [--quiet]  查外部依赖（claude、zellij、钩子、额度、花名册）有没有变\n'
+         '  superclaude 收工 <编号或名字或部门/名字>  验收完的员工下掉：不再显示在任务栏，岗位文件和汇报留着')
+LEGACY = 'gongsi'   # 早期版本的会话名
+INSIDE = '现在已经在 zellij 里了。请在一个不带 zellij 的终端标签页里运行。'
+
+
+def open_panel(restart):
+    if os.environ.get('ZELLIJ'):
+        print(INSIDE)
+        return 1
+    try:
+        people = roster.people(roster.load())
+    except Exception as e:   # 手改写错时不一定是 RosterError（validate 没想到的写法会冒出别的异常）
+        print(e if isinstance(e, roster.RosterError) else '花名册读不了：%r' % e)
+        return 1
+    name = os.environ.get('COMPANY_SESSION') or 'SuperClaude'
+    try:
+        (paths.cache_dir() / 'selfcheck-at').unlink()   # 让打开后第一次刷新就自检
+    except OSError:
+        pass
+    config = str(paths.repo() / 'zellij' / 'config.kdl')
+    try:
+        if not os.environ.get('COMPANY_SESSION') and LEGACY in ext.sessions():
+            # 一次性迁移：旧名字 gongsi 的会话不要了，删掉再建 SuperClaude（打开一律走这里，不只是重开）
+            ext.delete_session(LEGACY)
+            end = time.monotonic() + 3
+            while LEGACY in ext.sessions() and time.monotonic() < end:
+                time.sleep(0.1)
+        if restart:
+            ext.delete_session(name)
+            end = time.monotonic() + 3   # 旧会话退干净之前就新建，会报会话已存在：等到列表里没有它，最多 3 秒
+            while name in ext.sessions() and time.monotonic() < end:
+                time.sleep(0.1)
+        elif name in ext.sessions():   # 上次没关的，接回去
+            argv = ext.zellij_argv('--config', config, 'attach', name)
+            os.execvp(argv[0], argv)
+        f = paths.cache_dir() / 'layout.kdl'
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(layout.layout_kdl(people), encoding='utf-8')
+        os.chdir(os.path.expanduser('~'))   # 新开的会话都从 home 起
+        argv = ext.zellij_argv('--config', config, '--session', name, '--new-session-with-layout', str(f))
+        os.execvp(argv[0], argv)
+    except (ext.ExtError, OSError) as e:
+        print('任务栏打不开：%s' % e)
+        return 1
+
+
+def call_cmd(args):
+    model, wake = None, False
+    if '--wake' in args:
+        args.remove('--wake')
+        wake = True
+    if '--model' in args:
+        i = args.index('--model')
+        model = args[i + 1] if i + 1 < len(args) else ''
+        del args[i:i + 2]
+    if len(args) != 2 or not args[1].strip() or model == '':
+        print(USAGE)
+        return 2
+    code, msg = call.call(args[0], args[1], model=model, wake=wake)
+    print(msg)
+    return code
+
+
+def assist_cmd(args):
+    try:
+        opts = assist.parse(args)
+    except ValueError:
+        print(USAGE)
+        return 2
+    for sig in (signal.SIGTERM, signal.SIGHUP):   # 被停掉、终端关掉时照常收尾：外包跟着停，登记清掉
+        signal.signal(sig, lambda n, _: sys.exit(128 + n))
+    code, msg = assist.run(**opts)
+    print(msg)
+    return code
+
+
+def find_cmd(args):
+    try:
+        p = roster.by_id(roster.load(), args[0]) if len(args) == 1 else None
+    except Exception as e:
+        print(e if isinstance(e, roster.RosterError) else '花名册读不了：%r' % e)
+        return 1
+    if not p:
+        print(USAGE)
+        return 2
+    if not p.get('sid'):
+        print('「%s」现在没有会话。汇报已经写在文件里就行，不用发消息。' % roster.title(p))
+        return 1
+    name = (status.snapshot()['by_sid'].get(p['sid']) or {}).get('name') or p.get('session', '')
+    print('会话名「%s」，会话 ID 前 8 位 %s。用跨会话消息发给「%s」；ListAgents 里有同名的，挑 ID 以 %s 开头的那一行。'
+          % (name, p['sid'][:8], name, p['sid'][:8]))
+    return 0
+
+
+def handoff_cmd(args):
+    if len(args) > 1:
+        print(USAGE)
+        return 2
+    code, msg = handoff.run(args[0] if args else None)
+    print(msg)
+    return code
+
+
+def archive_cmd(args):
+    if len(args) != 1:
+        print(USAGE)
+        return 2
+    code, msg = handoff.archive_cmd(args[0])
+    print(msg)
+    return code
+
+
+def resume_cmd(args):
+    modes = {(): 'now', ('--list',): 'list', ('--auto',): 'auto'}
+    mode = modes.get(tuple(args))
+    if mode is None:
+        print(USAGE)
+        return 2
+    code, lines = resume.run(mode)
+    if mode != 'auto' and lines:
+        print('\n'.join(lines))
+    return code
+
+
+def reconnect_cmd(args):
+    try:
+        doc = roster.load()
+    except Exception as e:
+        print(e if isinstance(e, roster.RosterError) else '花名册读不了：%r' % e)
+        return 1
+    people = roster.people(doc)
+    if args:
+        selected = []
+        for pid in args:
+            person = roster.by_id(doc, pid)
+            if person:
+                selected.append(person)
+            else:
+                print('「%s」：跳过：花名册里没有这个编号' % pid)
+    else:
+        selected = [p for p in people if p.get('role') in ext.REMOTE_ROLES]
+    me = os.environ.get('CLAUDE_CODE_SESSION_ID')
+    failed = False
+    for person in selected:
+        sid = person.get('sid')
+        own = me and (me == sid or me in (person.get('old_sids') or []) or (sid and moved.continued_in(sid) == me))
+        if own:
+            result, detail = 'skip', '这是运行命令的会话自己'
+        else:
+            result, detail = call.restart_idle(person)
+        if result == 'skip':
+            print('「%s」：跳过：%s' % (roster.title(person), detail))
+        elif result in ('woke', 'copy'):
+            print('「%s」：%s' % (roster.title(person), detail))
+        else:
+            failed = True
+            print('「%s」：没重连——%s' % (roster.title(person), detail))
+    return 1 if failed else 0
+
+
+def main(argv):
+    if argv in ([], ['重开'], ['restart']):
+        return open_panel(restart=bool(argv))
+    if argv[:1] == ['call']:
+        return call_cmd(argv[1:])
+    if argv[:1] in (['assist'], ['外包']):
+        return assist_cmd(argv[1:])
+    if argv == ['card'] or argv == ['开工卡']:
+        return card.hook_main(sys.stdin)
+    if argv in (['inbox'], ['等我']):
+        offline = False
+        try:
+            decide.sync()
+        except (decide.Unreachable, decide.NoKey):
+            offline = True
+        lines = pane.inbox_lines()
+        if offline:
+            lines.append('（没连上拍板页，以上是本机记录）')
+        print('\n'.join(lines))
+        return 0
+    if argv[:1] in (['ask'], ['上报'], ['answers'], ['回话'], ['拍板'], ['paiban']):
+        return decide.main(argv)
+    if argv[:1] in (['find'], ['找']):
+        return find_cmd(argv[1:])
+    if argv[:1] in (['handoff'], ['换班']):
+        return handoff_cmd(argv[1:])
+    if argv[:1] in (['续接'], ['resume']):
+        return resume_cmd(argv[1:])
+    if argv[:1] in (['重连'], ['reconnect']):
+        return reconnect_cmd(argv[1:])
+    if argv[:1] in (['check'], ['自检']) and argv[1:] in ([], ['--quiet']):
+        return selfcheck.main(quiet=bool(argv[1:]))
+    if argv[:1] in (['archive'], ['收工']):
+        return archive_cmd(argv[1:])
+    if argv == ['grok-usage']:   # 只给任务栏在后台用：去 Grok 界面里抄一次额度
+        return 0 if grokusage.refresh() else 1
+    if len(argv) == 2 and argv[0] in ('ui', 'pane'):   # 只给布局用
+        (tui if argv[0] == 'ui' else pane).run(argv[1])
+        return 0
+    print(USAGE)
+    return 0 if argv in (['-h'], ['--help']) else 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

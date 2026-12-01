@@ -1,0 +1,6 @@
+#!/bin/sh
+# 假 ps：只吐测试放进 $FAKE_DIR/ps.txt 的内容，没有就什么都不吐（测试不看这台机器上真的进程）。
+# $FAKE_DIR/ps_rc 存在时按里面的数字当退出码。
+[ -f "$FAKE_DIR/ps.txt" ] && cat "$FAKE_DIR/ps.txt"
+[ -f "$FAKE_DIR/ps_rc" ] && exit "$(cat "$FAKE_DIR/ps_rc")"
+exit 0

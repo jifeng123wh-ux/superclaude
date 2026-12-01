@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#08453A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5748'/%3E%3Cpath d='M9 16.5l5 5 9-10' fill='none' stroke='%2324C789' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>拍板页</title>
+<style>
+  :root{
+    --bg:#F3F6F5;--card:#FFFFFF;--ink:#14201C;--sub:#5C6B66;--line:#E1E7E4;
+    --green:#24C789;--deep:#0B5748;--tint:#E9F8F1;--warn:#9A5B06;--warn-bg:#FFF3DC;--code:#EEF2F0;
+    --shadow:0 1px 2px rgba(16,40,32,.06),0 6px 20px rgba(16,40,32,.05);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0D1412;--card:#161F1C;--ink:#E8EFEC;--sub:#9BAEA7;--line:#27342F;
+      --deep:#5FE0AE;--tint:#143027;--warn:#F2C374;--warn-bg:#33270F;--code:#1F2A26;--shadow:none}
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif}
+  button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  header{background:linear-gradient(152deg,#08453A 0%,#0B5748 38%,#0F3E55 100%);color:#fff;
+    padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+  .bar{max-width:760px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  h1{margin:0;font-size:24px;line-height:1.3;letter-spacing:.02em}
+  .sub{margin:2px 0 0;opacity:.9;font-size:14px}
+  .stamp{background:rgba(255,255,255,.18);border:0;border-radius:999px;padding:7px 16px;font-size:14px;color:#fff;white-space:nowrap}
+  .stamp:active{background:rgba(255,255,255,.3)}
+  nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+  .chips{max-width:760px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 14px;font-size:14px;color:var(--sub)}
+  .chip b{font-weight:600;color:var(--ink);margin-left:4px}
+  .chip.on{background:var(--deep);border-color:var(--deep);color:#fff}
+  .chip.on b{color:#fff}
+  @media (prefers-color-scheme:dark){.chip.on,.chip.on b{color:#0D1412}}
+  main{max-width:760px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right)) calc(72px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  h2{font-size:14px;font-weight:600;color:var(--sub);margin:22px 2px 10px;display:flex;align-items:center;gap:8px}
+  h2 span{background:var(--line);color:var(--ink);border-radius:999px;padding:0 9px;font-size:12px;line-height:20px}
+  .card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);border:1px solid var(--line);padding:16px;margin:0 0 14px}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--sub)}
+  .id{font:600 12px/20px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--tint);color:var(--deep);border-radius:6px;padding:0 8px}
+  h3{margin:8px 0 0;font-size:18px;line-height:1.45}
+  .cost{margin:10px 0 0;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:14px}
+  .md{margin-top:10px;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+  .md p{margin:0 0 .7em}.md ul{margin:0 0 .7em;padding-left:1.3em}.md h4{margin:.9em 0 .3em;font-size:15px}
+  .md img,.md video{display:block;max-width:100%;max-height:70vh;border-radius:10px;margin:.4em 0;border:1px solid var(--line)}
+  /* 图滚到跟前才下（loading=lazy）。没下完的先占个高度，不然一串图都挤在 0 高度里，等于全在跟前、又一起下。
+     ph 是量完「要不要折」之后才加的：占位高度不算进正文长短 */
+  .md.ph img:not(.ok){min-height:200px;min-width:60%;background:var(--line)}
+  .md code{background:var(--code);border-radius:5px;padding:1px 5px;font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+  .md a,.files a{color:var(--deep)}
+  .scroll{overflow-x:auto;margin:0 0 .7em}
+  table{border-collapse:collapse;font-size:14px;min-width:100%}
+  th,td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+  th{background:var(--code);font-weight:600;white-space:nowrap}
+  .md.clip{max-height:11.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+  .more{border:0;background:none;color:var(--deep);padding:4px 0;font-size:14px}
+  .files{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:14px}
+  .files a{border:1px solid var(--line);border-radius:8px;padding:3px 10px;text-decoration:none}
+  .opts{display:grid;gap:10px;margin-top:14px}
+  .opt{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:start;text-align:left;width:100%;
+    background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:52px}
+  .opt .k{grid-row:span 3;min-width:30px;height:30px;padding:0 8px;border-radius:8px;background:var(--code);display:grid;place-items:center;font-weight:700;font-size:14px}
+  .opt .l{font-weight:600;line-height:30px}
+  .opt .d,.opt .w{font-size:14px;color:var(--sub);grid-column:2}
+  .opt .w{color:var(--deep)}
+  .rec{display:inline-block;margin-left:8px;background:var(--green);color:#06241A;border-radius:999px;padding:0 8px;font-size:12px;line-height:20px;font-weight:600;vertical-align:2px}
+  .opt.on{border-color:var(--green);background:var(--tint);box-shadow:0 0 0 2px rgba(36,199,137,.25)}
+  .opt.on .k{background:var(--green);color:#06241A}
+  textarea{display:block;width:100%;margin-top:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);
+    font:inherit;font-size:16px;padding:10px 12px;min-height:46px;resize:vertical}
+  textarea:focus{outline:0;border-color:var(--green)}
+  .act{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .go{border:0;border-radius:12px;background:var(--green);color:#06241A;font-weight:700;padding:11px 28px;min-height:46px}
+  .go:disabled{opacity:.35;cursor:default}
+  .hint{font-size:13px;color:var(--sub)}
+  .ghost{border:1px solid var(--line);background:none;border-radius:10px;padding:5px 14px;font-size:14px;color:var(--sub)}
+  .done{padding:13px 16px}
+  .done h3{font-size:16px;margin-top:6px;font-weight:600}
+  .said{margin-top:6px;font-size:15px}
+  .said b{color:var(--deep)}
+  .pill{border-radius:999px;padding:0 9px;font-size:12px;line-height:20px;background:var(--warn-bg);color:var(--warn)}
+  .pill.ok{background:var(--tint);color:var(--deep)}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+  .empty{text-align:center;color:var(--sub);padding:56px 0 24px}
+  .empty b{display:block;font-size:20px;color:var(--ink);margin-bottom:4px}
+  #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);max-width:86vw;background:#14201C;color:#fff;
+    border-radius:12px;padding:10px 18px;font-size:14px;opacity:0;pointer-events:none;transition:.2s}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div><h1>拍板页</h1><p class="sub" id="sum">正在取…</p></div>
+    <button class="stamp" id="reload" type="button">刷新</button>
+  </div>
+</header>
+<nav><div class="chips" id="chips"></div></nav>
+<main id="main"></main>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+if (location.hash) history.replaceState(null, '', '/');   // 已登录时又点了登录链接：把钥匙从地址栏抹掉
+
+const $ = (id) => document.getElementById(id);
+// 全页只用 DOM 节点拼，不拼 HTML 字符串：事项内容是各部门交上来的，不能让它带进脚本
+// 浏览器自带的 append 会把 null 写成「null」两个字、把数组写成一串字，所以往节点里加一串东西一律走这个
+const add = (el, ...kids) => {
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid);
+  return el;
+};
+const h = (tag, attrs, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  return add(el, kids);
+};
+
+let items = [];
+let dept = '';          // 当前只看哪个部门，空 = 全部
+const drafts = {};      // 没提交的选择和批注，按事项编号存，刷新画面时不丢
+const editing = {};     // 已回过、正在改的事项
+
+const num = (id) => +id.slice(id.lastIndexOf('-') + 1);
+const pad = (n) => String(n).padStart(2, '0');
+const when = (t) => {
+  const d = new Date(typeof t === 'number' ? t * 1000 : t);
+  return isNaN(d) ? '' : `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+// open 等他定 / sent 回了还没送到提的人 / done 提的人已收到 / gone 撤回
+// 「已收到」要同时满足：命令行说送达了，而且那次上报晚于他最新这次回话（之后他又改了主意就不算）
+const stateOf = (it) => it.doc.state === 'withdrawn' ? 'gone' : !it.answer ? 'open' : it.doc.delivered && it.updated > it.answer.ts ? 'done' : 'sent';
+const optionsOf = (doc) => Array.isArray(doc.options) && doc.options.length ? doc.options : [{ key: '同意', label: '同意' }, { key: '不同意', label: '不同意' }];
+
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  if (r.status === 401) { location.reload(); throw new Error('登录过期了'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || '出错了（' + r.status + '）');
+  return d;
+}
+
+// —— 背景文字：只认最常用的几种 Markdown 写法 ——
+const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+function media(f, alt) {
+  const type = f.type || '';
+  if (type.startsWith('image/')) return h('a', { href: f.url, target: '_blank', rel: 'noopener' }, h('img', { loading: 'lazy', src: f.preview || f.url, alt: alt || f.name, onload: (e) => e.target.classList.add('ok') }));
+  if (type.startsWith('video/')) return h('video', { src: f.url, controls: true, preload: 'metadata', playsinline: true });
+  return link(f.url, alt || f.name);
+}
+function inline(text, files) {
+  const out = [];
+  const re = /!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|(https?:\/\/[^\s<>）)，。]+)/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m[2] !== undefined) out.push(files[m[2]] ? media(files[m[2]], m[1]) : (m[1] || m[2]));
+    else if (m[4]) out.push(link(m[4], m[3]));
+    else if (m[5]) out.push(h('b', null, m[5]));
+    else if (m[6]) out.push(h('code', null, m[6]));
+    else out.push(link(m[7], m[7]));
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+function md(text, files) {
+  const box = h('div', { class: 'md' });
+  let list = null, table = null, para = [];
+  const flush = () => {
+    if (para.length) box.append(h('p', null, para.map((l, i) => [i ? h('br') : null, inline(l, files)])));
+    para = []; list = table = null;
+  };
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trimEnd();
+    let m;
+    if (!line.trim()) flush();
+    else if ((m = line.match(/^#{1,6}\s+(.*)$/))) { flush(); box.append(h('h4', null, inline(m[1], files))); }
+    else if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) {
+      if (!list) { flush(); list = h('ul'); box.append(list); }
+      list.append(h('li', null, inline(m[1], files)));
+    } else if (/^\s*\|.*\|\s*$/.test(line)) {
+      if (/^[\s|:-]+$/.test(line)) continue;   // 表格的分隔线
+      if (!table) { flush(); table = h('table'); box.append(h('div', { class: 'scroll' }, table)); }
+      const cell = table.rows.length ? 'td' : 'th';
+      table.append(h('tr', null, line.trim().slice(1, -1).split('|').map((c) => h(cell, null, inline(c.trim(), files)))));
+    } else { if (list || table) flush(); para.push(line); }
+  }
+  flush();
+  return box;
+}
+
+// —— 一件等他定的事 ——
+function card(it) {
+  const d = it.doc;
+  const files = Object.fromEntries((d.files || []).map((f) => [f.name, f]));
+  const dr = drafts[it.id] || { choice: it.answer ? it.answer.choice : null, note: it.answer ? it.answer.note : '' };
+  const el = h('article', { class: 'card', id: 'c-' + it.id });
+  const redraw = () => el.replaceWith(card(it));
+  const ready = () => dr.choice != null || dr.note.trim();
+
+  const body = md(d.context, files);
+  const used = new Set([...body.querySelectorAll('img,video,a')].map((n) => n.getAttribute('src') || n.getAttribute('href')));
+  const rest = (d.files || []).filter((f) => !used.has(f.url));
+  const more = h('button', { class: 'more', type: 'button', hidden: true, onclick: () => { body.classList.remove('clip'); more.hidden = true; } }, '展开全文');
+  body.classList.add('clip');
+  requestAnimationFrame(() => { if (body.scrollHeight > body.clientHeight + 4) more.hidden = false; else body.classList.remove('clip'); body.classList.add('ph'); });
+
+  const go = h('button', { class: 'go', type: 'button', disabled: !ready(), onclick: () => submit(it, dr, go) }, it.answer ? '改成这个' : '提交');
+  const note = h('textarea', { rows: 1, placeholder: '补充一句，可不写', 'aria-label': '批注',
+    oninput: () => { dr.note = note.value; drafts[it.id] = dr; go.disabled = !ready(); note.style.height = 'auto'; note.style.height = note.scrollHeight + 2 + 'px'; } });
+  note.value = dr.note;
+
+  add(el,
+    h('div', { class: 'meta' }, h('span', { class: 'id' }, it.id), h('span', null, d.dept || d.pid || ''), d.who && d.who !== 'leader' ? h('span', null, d.who) : null, h('span', null, when(d.created))),
+    h('h3', null, d.title),
+    d.waiting ? h('p', { class: 'cost' }, '不定会耽误：' + d.waiting) : null,
+    d.context ? body : null,
+    d.context ? more : null,
+    rest.length ? h('div', { class: 'files' }, rest.map((f) => link(f.url, '附件 ' + f.name))) : null,
+    h('div', { class: 'opts', role: 'group', 'aria-label': '选项' }, optionsOf(d).map((o) => h('button', {
+      class: 'opt' + (dr.choice === o.key ? ' on' : ''), type: 'button', 'aria-pressed': String(dr.choice === o.key),
+      onclick: () => { dr.choice = dr.choice === o.key ? null : o.key; drafts[it.id] = dr; redraw(); },
+    },
+      h('span', { class: 'k' }, o.key),
+      h('span', { class: 'l' }, o.label && o.label !== o.key ? o.label : '', d.recommend === o.key ? h('span', { class: 'rec' }, '推荐') : null),
+      o.desc ? h('span', { class: 'd' }, o.desc) : null,
+      d.recommend === o.key && d.why ? h('span', { class: 'w' }, '推荐理由：' + d.why) : null,
+    ))),
+    note,
+    h('div', { class: 'act' }, go,
+      it.answer ? h('button', { class: 'ghost', type: 'button', onclick: () => { delete drafts[it.id]; delete editing[it.id]; render(); } }, '不改了') : h('span', { class: 'hint' }, '不选、只写一句也行。提交后还能改')),
+  );
+  return el;
+}
+
+async function submit(it, dr, btn) {
+  btn.disabled = true;
+  btn.textContent = '提交中…';
+  try {
+    const a = await api('/api/answers/' + encodeURIComponent(it.id), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ choice: dr.choice, note: dr.note.trim() }) });
+    seq++;                                                        // 提交之前发出去的取数，回来也不作数了
+    (items.find((x) => x.id === it.id) || it).answer = a;         // 等提交的这会儿清单可能换过一批，按编号找现在这份来记
+    delete drafts[it.id];
+    delete editing[it.id];
+    render();
+    toast('已提交 ' + it.id);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = '再点一次';
+    toast('没提交上：' + e.message);
+  }
+}
+
+// —— 已经回过的一件 ——
+function doneRow(it) {
+  const d = it.doc, a = it.answer, s = stateOf(it);
+  const o = optionsOf(d).find((x) => x.key === a.choice);
+  return h('article', { class: 'card done' },
+    h('div', { class: 'meta' }, h('span', { class: 'id' }, it.id), h('span', null, d.dept || ''), h('span', { class: 'pill' + (s === 'done' ? ' ok' : '') }, s === 'done' ? '提的人已收到' : '还没送到提的人')),
+    h('h3', null, d.title),
+    h('p', { class: 'said' }, a.choice != null ? ['你选了 ', h('b', null, a.choice + (o && o.label && o.label !== o.key ? '　' + o.label : ''))] : '你没选选项', a.note ? '　“' + a.note + '”' : ''),
+    h('div', { class: 'row' }, h('span', { class: 'hint' }, when(a.ts) + ' 回的'), h('button', { class: 'ghost', type: 'button', onclick: () => { editing[it.id] = true; render(); document.getElementById('c-' + it.id).scrollIntoView({ block: 'center' }); } }, '改')),
+  );
+}
+
+function head() {
+  const waiting = items.filter((it) => stateOf(it) !== 'gone' && !it.answer).length;
+  $('sum').textContent = (waiting ? waiting + ' 件等你定' : '没有等你定的事') + ' · ' + when(Date.now() / 1000).slice(6) + ' 更新';
+  document.title = (waiting ? '(' + waiting + ') ' : '') + '拍板页';
+}
+
+function render() {
+  const live = items.filter((it) => stateOf(it) !== 'gone');
+  const open = live.filter((it) => stateOf(it) === 'open' || editing[it.id]);
+  const done = live.filter((it) => it.answer && !editing[it.id]).sort((a, b) => b.answer.ts - a.answer.ts);
+  const depts = [...new Set(open.map((it) => it.doc.dept || '其他'))].sort((a, b) => a.localeCompare(b, 'zh'));
+  if (dept && !depts.includes(dept)) dept = '';
+
+  head();
+
+  $('chips').replaceChildren(...(depts.length > 1 ? [['', '全部', open.length], ...depts.map((n) => [n, n, open.filter((it) => (it.doc.dept || '其他') === n).length])] : [])
+    .map(([key, name, n]) => h('button', { class: 'chip' + (dept === key ? ' on' : ''), type: 'button', onclick: () => { dept = key; render(); scrollTo({ top: 0 }); } }, name, h('b', null, n))));
+  $('chips').parentElement.hidden = depts.length < 2;
+
+  const main = $('main');
+  main.replaceChildren();
+  if (!open.length) main.append(h('div', { class: 'empty' }, h('b', null, '都定完了'), '各部门有新的事要你定，会出现在这里。'));
+  for (const name of depts) {
+    if (dept && dept !== name) continue;
+    const mine = open.filter((it) => (it.doc.dept || '其他') === name).sort((a, b) => num(a.id) - num(b.id));
+    add(main, h('h2', null, name, h('span', null, mine.length)), mine.map(card));
+  }
+  const shown = done.filter((it) => !dept || (it.doc.dept || '其他') === dept).slice(0, 60);
+  if (shown.length) add(main, h('h2', null, '已经回过的', h('span', null, shown.length)), shown.map(doneRow));
+}
+
+// 他那边取一次清单要三四秒：晚到的旧结果不许盖掉新的。每次取数、每次提交成功都让 seq 加一，回来时对不上号的结果直接扔掉
+let seq = 0;
+let shown = '';   // 上次画出来的那份清单的原文。取回来一样就不重画：整页重画会让正看的图跳一下、正打的字丢光标
+async function load(quiet) {
+  const mine = ++seq;
+  try {
+    const got = (await api('/api/items')).items;
+    if (mine !== seq) return;
+    const text = JSON.stringify(got);
+    if (text === shown) return head();
+    shown = text;
+    items = got;
+    render();
+  } catch (e) {
+    if (!quiet) toast('没取到：' + e.message);
+    else $('sum').textContent = '没连上，点刷新再试';
+  }
+}
+const idle = () => !Object.keys(drafts).length && !Object.keys(editing).length;   // 他正在选、正在写的时候不自动刷新
+$('reload').addEventListener('click', () => load(false));
+setInterval(() => { if (document.visibilityState === 'visible' && idle()) load(true); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && idle()) load(true); });
+load(false);
+</script>
+</body>
+</html>

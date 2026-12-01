@@ -1,0 +1,68 @@
+#!/usr/bin/python3
+"""假 claude：记录参数和工作目录，按 $FAKE_DIR 里的文件决定输出。"""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+d = Path(os.environ['FAKE_DIR'])
+args = sys.argv[1:]
+with open(d / 'calls.jsonl', 'a', encoding='utf-8') as f:
+    f.write(json.dumps({'argv': args, 'cwd': os.getcwd()}, ensure_ascii=False) + '\n')
+
+
+noise = d / 'stderr_noise'
+if noise.exists():
+    sys.stderr.write(noise.read_text(encoding='utf-8'))
+
+
+def read(name, default=None):
+    p = d / name
+    return p.read_text(encoding='utf-8') if p.exists() else default
+
+
+if args[:1] == ['--version']:
+    print(read('version', '2.1.330 (Claude Code)').strip())
+    sys.exit(0)
+
+if args[:1] == ['--help']:
+    sys.stdout.write(read('help.txt', '''Usage: claude [options] [command] [prompt]
+  --bg, --background   Start the session in the background
+  -r, --resume [value]  Resume a conversation
+  -n, --name <name>     Set a display name
+  --model <model>       Model for the current session
+  --effort <level>      Effort level
+  --remote-control [name]  Start with Remote Control enabled
+Commands:
+  attach <id|name>      Open a background session
+'''))
+    sys.exit(0)
+
+if args[:2] == ['agents', '--json']:
+    sleep = read('agents_sleep')
+    if sleep:
+        time.sleep(float(sleep))
+    sys.stdout.write(read('agents.json', '[]'))
+    sys.exit(int(read('agents_rc', '0').strip()))
+
+if args[:1] == ['stop']:
+    if (d / 'stop_clears').exists() and len(args) > 1:
+        rows = json.loads(read('agents.json', '[]'))
+        for row in rows:
+            if isinstance(row, dict) and row.get('id') == args[1]:
+                row.pop('pid', None)
+        (d / 'agents.json').write_text(json.dumps(rows), encoding='utf-8')
+    sys.exit(int(read('stop_rc', '0').strip()))
+
+if '--bg' in args:
+    em = read('expect_marker')
+    if em:
+        (d / 'marker_seen').write_text('1' if Path(em.strip()).exists() else '0')
+    out = read('bg_out')
+    if out is None:
+        if '--resume' in args:
+            out = 'backgrounded · ' + args[args.index('--resume') + 1][:8]
+        else:
+            out = 'backgrounded · ab12cd34'
+    print(out)

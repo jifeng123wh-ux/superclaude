@@ -1,0 +1,52 @@
+#!/usr/bin/python3
+"""假 zellij：记录参数，用 $FAKE_DIR 里的文件模拟标签页。认不得的 action 照常记录并退出 0。"""
+import json
+import os
+import sys
+from pathlib import Path
+
+d = Path(os.environ['FAKE_DIR'])
+args = sys.argv[1:]
+with open(d / 'zj_calls.jsonl', 'a', encoding='utf-8') as f:
+    f.write(json.dumps(args, ensure_ascii=False) + '\n')
+
+
+noise = d / 'stderr_noise'
+if noise.exists():
+    sys.stderr.write(noise.read_text(encoding='utf-8'))
+
+
+def read(name):
+    p = d / name
+    return p.read_text(encoding='utf-8') if p.exists() else ''
+
+
+def close(hit):
+    """关掉的页留一个空行占位：tab_id 就是行号，别的页被关了也不变（真 zellij 也是这样）。"""
+    (d / 'tabs.txt').write_text(''.join(('' if hit(i, n) else n) + '\n' for i, n in enumerate(read('tabs.txt').splitlines())),
+                                encoding='utf-8')
+
+
+if args[:1] == ['--version']:
+    print(read('zj_version').strip() or 'zellij 0.44.3')
+    sys.exit(0)
+
+if args[:1] == ['action']:
+    act, rest = (args[1:2] or [''])[0], args[2:]
+    if act == read('zj_fail_on').strip():   # 测试用开关：碰到这个 action 就以 1 退出
+        sys.exit(1)
+    if act == 'list-tabs':
+        active = read('active_tab').strip()
+        print(json.dumps([{'name': n, 'active': n == active, 'tab_id': i}
+                          for i, n in enumerate(read('tabs.txt').splitlines()) if n], ensure_ascii=False))
+    elif act == 'new-tab' and '--name' in rest:
+        with open(d / 'tabs.txt', 'a', encoding='utf-8') as f:
+            f.write(rest[rest.index('--name') + 1] + '\n')
+    elif act == 'close-tab' and '--tab-id' in rest:
+        tid = int(rest[rest.index('--tab-id') + 1])
+        close(lambda i, n: i == tid)
+    elif act == 'close-tab':
+        gone = read('active_tab').strip()
+        close(lambda i, n: n == gone)
+    elif act == 'go-to-tab-name' and rest:
+        (d / 'active_tab').write_text(rest[0], encoding='utf-8')

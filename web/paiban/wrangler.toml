@@ -1,0 +1,22 @@
+# 拍板页。部署：在本目录运行 wrangler deploy（步骤见根目录 README「部署拍板页」一节）。
+# 钥匙是 Worker 密钥 KEY（wrangler secret put KEY），不写在这里。
+name = "superclaude-paiban"
+main = "worker.js"
+compatibility_date = "2026-04-01"
+workers_dev = false
+routes = [{ pattern = "paiban.example.com", custom_domain = true }]
+
+# page.html / login.html 当成文字打进 worker：没登录就拿不到页面本体
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "superclaude-paiban"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[kv_namespaces]]
+binding = "FILES"
+id = "00000000000000000000000000000000"

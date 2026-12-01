@@ -1,0 +1,57 @@
+#!/usr/bin/python3
+"""假的 Grok 界面：只会信任提示、输入框、/usage 弹窗、/exit。屏幕照 1.0.94 实际画法（光标跳位 + 文字）写。"""
+import os
+import sys
+import termios
+import tty
+from pathlib import Path
+
+with (Path(os.environ['FAKE_DIR']) / 'grok.log').open('a', encoding='utf-8') as f:
+    f.write('%s | %s\n' % (' '.join(sys.argv[1:]), os.getcwd()))
+
+if '--prompt-file' in sys.argv:
+    from helper import run
+    raise SystemExit(run('grok'))
+
+
+def put(text):
+    sys.stdout.write(text)
+    sys.stdout.flush()
+
+
+def key():
+    return os.read(0, 1).decode('utf-8', 'ignore')
+
+
+old = termios.tcgetattr(0)
+tty.setraw(0)
+try:
+    if os.environ.get('FAKE_GROK_TRUST'):
+        put('\x1b[10;39HDo you trust the contents of this directory?\x1b[14;46HYes, proceed\x1b[14;75Hy\x1b[15;46HNo, quit\x1b[15;75Hn')
+        while key() != '\r':
+            pass
+        put('\x1b[2J')
+    put('\x1b[1;3H~/a/cache/grok-cwd\x1b[36;3H│\x1b[36;5H❯\x1b[36;118H│')
+    typed = ''
+    while True:
+        ch = key()
+        if ch == '\x1b':
+            typed = ''
+        elif ch != '\r':
+            typed += ch
+        elif typed == '/exit':
+            break
+        elif typed == '/usage':
+            typed = ''
+            if os.environ.get('FAKE_GROK_NO_LIMIT'):
+                put('\x1b[8;24HSession usage: no model calls yet in this session.')
+                continue
+            put('\x1b[5;24HContext usage\x1b[5;39H\x1b[1mUsage limit\x1b[22m\x1b[5;52HSession info'
+                '\x1b[7;24HWeekly\x1b[7;31Hlimit\x1b[7;37H(SuperGrok)'
+                '\x1b[8;24H\x1b[38;5;2m█████████\x1b[38;5;8m░░░░░░░░░░░░░░░░░░░░░\x1b[39m\x1b[8;56H30%'
+                '\x1b[9;24HResets:\x1b[9;32HDecember\x1b[9;41H1,\x1b[9;44H14:48'
+                '\x1b[11;24HSession usage: no model calls yet in this session.')
+        else:
+            typed = ''
+finally:
+    termios.tcsetattr(0, termios.TCSADRAIN, old)

@@ -1,0 +1,4 @@
+#!/usr/bin/python3
+from helper import run
+
+raise SystemExit(run('kimi'))

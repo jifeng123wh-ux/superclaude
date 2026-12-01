@@ -1,0 +1,22 @@
+// 公司任务栏（superclaude）专用的 zellij 配置，不动你自己的 ~/.config/zellij/config.kdl
+
+// 锁定模式：键盘按键全部交给右边的对话，zellij 自己不抢快捷键
+// （要用 zellij 的快捷键时先按 Ctrl+G 解锁）
+default_mode "locked"
+
+pane_frames true
+ui {
+    pane_frames {
+        rounded_corners true
+    }
+}
+theme "catppuccin-mocha"
+
+mouse_mode true
+copy_on_select true
+show_startup_tips false
+show_release_notes false
+
+// 关掉标签页就整个退出，不留残余、下次不恢复
+on_force_close "quit"
+session_serialization false

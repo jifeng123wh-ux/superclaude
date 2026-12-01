@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "depts": [{"name": "App 开发部"}, {"name": "数据专项组"}, {"name": "ToB 业务部"}, {"name": "研究部"}, {"name": "外包 Agent"}],
+  "people": [
+    {"id": "zongkong", "dept": "", "name": "总裁办公室", "role": "console", "engine": "Claude", "model": "claude-fable-5-2", "session": "个人Agent系统搭建", "sid": "f728e59b-68c2-50fc-8221-f1235fa5f821"},
+    {"id": "app", "dept": "App 开发部", "name": "leader", "role": "leader", "engine": "Claude", "model": "claude-fable-5-2", "session": "示例App", "sid": "2b494d3a-ecb8-56a2-b310-fc6cd3f96c66"},
+    {"id": "app-ios", "dept": "App 开发部", "name": "iOS", "role": "staff", "engine": "Claude", "model": "sonnet", "effort": "high", "session": "示例App-iOS 开发", "sid": "fef073ee-474b-5605-9d56-a3951a6df728"},
+    {"id": "app-3d", "dept": "App 开发部", "name": "美术", "role": "staff", "engine": "Claude", "model": "sonnet", "effort": "high", "session": "示例App-美术", "sid": "c7185d3a-37d4-5e96-8476-47ad7ab4e7bd"},
+    {"id": "food", "dept": "数据专项组", "name": "leader", "role": "leader", "engine": "Claude", "model": "claude-fable-5-2", "session": "数据建设/评测", "sid": "c5dde4ee-d444-50c2-a9f7-a7bd1e798994"},
+    {"id": "tob", "dept": "ToB 业务部", "name": "leader", "role": "leader", "engine": "Claude", "model": "claude-fable-5-2", "session": "ToB 方案", "sid": "db451524-4011-5023-a6ad-42babac9f3de"},
+    {"id": "study", "dept": "研究部", "name": "leader", "role": "leader", "engine": "Claude", "model": "claude-fable-5-2", "session": "ResearchNotes", "sid": "aa01183b-afa0-5745-9d0f-12c16dea2db4"},
+    {"id": "grok", "dept": "外包 Agent", "name": "Grok build", "role": "helper", "engine": "Grok"},
+    {"id": "deepseek", "dept": "外包 Agent", "name": "DeepSeek", "role": "helper", "engine": "DeepSeek"},
+    {"id": "kimi", "dept": "外包 Agent", "name": "Kimicode", "role": "helper", "engine": "Kimi"}
+  ]
+}
