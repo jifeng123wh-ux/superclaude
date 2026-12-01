@@ -52,18 +52,7 @@ leader 把要你定的事报到这张网页上，写清背景、选项和它推�
 
 ## 它是怎么转起来的
 
-```mermaid
-flowchart LR
-  you([你]) -->|点一下接进对话| bar[任务栏]
-  you -->|手机上点选| page[拍板页]
-  bar --> office[总裁办公室]
-  bar --> leader[部门 leader]
-  leader -->|superclaude call| staff[员工 · 后台会话]
-  leader -->|superclaude assist| helper[外包 · Kimi / Grok / DeepSeek]
-  staff -->|汇报文件| leader
-  leader -->|superclaude ask| page
-  page -->|回话自动送达| leader
-```
+![谁叫谁、话怎么传](docs/img/flow.png)
 
 | 角色 | 是什么 | 做什么 |
 |---|---|---|
